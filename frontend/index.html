@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TriCore — Red Social Neo4j</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1c1c28;
+  --border: #2a2a3a;
+  --accent: #7c6dff;
+  --accent2: #ff6b9d;
+  --accent3: #00e5c0;
+  --text: #e8e8f0;
+  --muted: #6b6b8a;
+  --success: #2ecc71;
+  --error: #e74c3c;
+  --font: 'Syne', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+/* NOISE OVERLAY */
+body::before{content:'';position:fixed;inset:0;opacity:.03;pointer-events:none;z-index:999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* LAYOUT */
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+/* SIDEBAR */
+nav{background:var(--surface);border-right:1px solid var(--border);padding:28px 0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{padding:0 24px 32px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.logo span{font-size:22px;font-weight:800;letter-spacing:-1px}
+.logo span em{color:var(--accent);font-style:normal}
+.logo small{display:block;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 24px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;letter-spacing:.5px;transition:.15s;border-left:2px solid transparent}
+nav a:hover,nav a.active{color:var(--text);border-left-color:var(--accent);background:rgba(124,109,255,.07)}
+nav a svg{width:16px;height:16px;flex-shrink:0}
+.nav-section{font-family:var(--mono);font-size:9px;color:var(--muted);padding:16px 24px 6px;letter-spacing:1.5px}
+
+/* MAIN */
+main{padding:36px 40px;max-width:1100px}
+h1{font-size:28px;font-weight:800;letter-spacing:-1px;margin-bottom:4px}
+h1 span{color:var(--accent)}
+.subtitle{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:32px}
+
+/* PANELS */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:24px}
+.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--surface2)}
+.panel-header h2{font-size:14px;font-weight:700;letter-spacing:.3px}
+.panel-header .badge{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:99px;background:rgba(124,109,255,.2);color:var(--accent)}
+.panel-body{padding:20px}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;width:fit-content}
+.tab{padding:7px 18px;border-radius:7px;border:none;background:transparent;color:var(--muted);font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;transition:.15s;letter-spacing:.3px}
+.tab.active{background:var(--accent);color:#fff}
+
+/* FORMS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+label{display:block;font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:5px;letter-spacing:.5px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:9px 12px;border-radius:7px;outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:80px}
+select option{background:var(--surface)}
+.field{margin-bottom:14px}
+
+/* BUTTONS */
+btn,.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:7px;border:none;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;transition:.15s;letter-spacing:.3px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#9080ff}
+.btn-danger{background:rgba(231,76,60,.15);color:var(--error);border:1px solid rgba(231,76,60,.3)}
+.btn-danger:hover{background:rgba(231,76,60,.25)}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-accent2{background:var(--accent2);color:#fff}
+.btn-accent3{background:var(--accent3);color:#0a0a0f}
+.btn-sm{padding:6px 12px;font-size:11px}
+.row-btns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+
+/* RESULTS */
+.result-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:var(--mono);font-size:12px;line-height:1.7;max-height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;color:var(--accent3)}
+.result-box.error{color:var(--error)}
+.result-box.success{color:var(--success)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+th{background:var(--surface2);font-family:var(--mono);font-size:10px;color:var(--muted);padding:10px 14px;text-align:left;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:9px 14px;font-family:var(--mono);font-size:12px;border-bottom:1px solid rgba(42,42,58,.5);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(124,109,255,.04)}
+
+/* KV PAIRS */
+.kv-list{display:flex;flex-direction:column;gap:6px}
+.kv{display:flex;gap:8px;align-items:flex-start}
+.kv input:first-child{flex:0 0 140px}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 16px;font-family:var(--mono);font-size:12px;display:flex;align-items:center;gap:8px;animation:slideIn .2s ease;max-width:320px}
+.toast-item.ok{border-color:var(--success);color:var(--success)}
+.toast-item.err{border-color:var(--error);color:var(--error)}
+@keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* SECTION PAGES */
+.page{display:none}
+.page.active{display:block}
+
+/* BADGE STATUS */
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot.on{background:var(--success)}
+.dot.off{background:var(--error)}
+
+/* STAT CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.stat-card .val{font-size:28px;font-weight:800;letter-spacing:-1.5px}
+.stat-card .lbl{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+.stat-card.a .val{color:var(--accent)}
+.stat-card.b .val{color:var(--accent2)}
+.stat-card.c .val{color:var(--accent3)}
+</style>
+</head>
+<body>
+
+<div class="shell">
+<!-- ═══ SIDEBAR ═══ -->
+<nav>
+  <div class="logo">
+    <span>Tri<em>Core</em></span>
+    <small>Red Social · Neo4j</small>
+  </div>
+
+  <div class="nav-section">DATOS</div>
+  <a href="#" class="active" onclick="showPage('dashboard',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </a>
+  <a href="#" onclick="showPage('nodes',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="18" r="2"/><line x1="6" y1="6.5" x2="10" y2="10"/><line x1="18" y1="6.5" x2="14" y2="10"/><line x1="6" y1="17.5" x2="10" y2="14"/><line x1="18" y1="17.5" x2="14" y2="14"/></svg>
+    Nodos
+  </a>
+  <a href="#" onclick="showPage('relations',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M12 3l9 9-9 9"/></svg>
+    Relaciones
+  </a>
+
+  <div class="nav-section">OPERACIONES</div>
+  <a href="#" onclick="showPage('filter',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+    Filtrar Nodos
+  </a>
+  <a href="#" onclick="showPage('aggregate',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Agregaciones
+  </a>
+  <a href="#" onclick="showPage('csv',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Carga CSV
+  </a>
+
+  <div class="nav-section">CYPHER</div>
+  <a href="#" onclick="showPage('queries',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    Consultas
+  </a>
+  <a href="#" onclick="showPage('raw',this)">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><polyline points="9 3 9 9 15 9"/></svg>
+    Raw Cypher
+  </a>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<main>
+
+<!-- ──────────────────────────────── DASHBOARD ──────────────────────────────── -->
+<div class="page active" id="page-dashboard">
+  <h1>Red Social <span>TriCore</span></h1>
+  <div class="subtitle">Neo4j · AuraDB · Base de Datos 2 · UVG 2026</div>
+
+  <div class="stat-grid">
+    <div class="stat-card a"><div class="val" id="s-users">—</div><div class="lbl">USUARIOS</div></div>
+    <div class="stat-card b"><div class="val" id="s-posts">—</div><div class="lbl">POSTS</div></div>
+    <div class="stat-card c"><div class="val" id="s-comments">—</div><div class="lbl">COMENTARIOS</div></div>
+    <div class="stat-card a"><div class="val" id="s-topics">—</div><div class="lbl">TOPICS</div></div>
+    <div class="stat-card b"><div class="val" id="s-groups">—</div><div class="lbl">GRUPOS</div></div>
+    <div class="stat-card c"><div class="val" id="s-rels">—</div><div class="lbl">RELACIONES</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h2>Estado de conexión</h2></div>
+    <div class="panel-body">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="dot" id="conn-dot"></span>
+        <span id="conn-label" style="font-family:var(--mono);font-size:12px">Verificando...</span>
+      </div>
+      <br>
+      <div class="field">
+        <label>API BASE URL</label>
+        <input id="api-url" value="http://localhost:3001" placeholder="http://localhost:3001"/>
+      </div>
+      <button class="btn btn-primary" onclick="refreshDashboard()">↻ Actualizar stats</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────── NODOS ──────────────────────────────── -->
+<div class="page" id="page-nodes">
+  <h1>Gestión de <span>Nodos</span></h1>
+  <div class="subtitle">CREATE · READ · UPDATE · DELETE</div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="nodeTab('create',this)">Crear</button>
+    <button class="tab" onclick="nodeTab('read',this)">Leer</button>
+    <button class="tab" onclick="nodeTab('update',this)">Actualizar</button>
+    <button class="tab" onclick="nodeTab('delete',this)">Eliminar</button>
+  </div>
+
+  <!-- CREATE -->
+  <div id="n-create">
+    <div class="panel">
+      <div class="panel-header"><h2>Crear nodo — 1 label</h2><span class="badge">CREATE</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Label</label>
+          <select id="nc1-label">
+            <option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option>
+          </select>
+        </div>
+        <div id="nc1-props"><div class="kv-list" id="nc1-kv">
+          <div class="kv"><input placeholder="propiedad" value=""/><input placeholder="valor"/></div>
+        </div></div>
+        <div class="row-btns">
+          <button class="btn btn-ghost btn-sm" onclick="addKV('nc1-kv')">+ campo</button>
+          <button class="btn btn-primary" onclick="createNode1()">Crear nodo</button>
+        </div>
+        <div id="nc1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Crear nodo — 2+ labels</h2><span class="badge">CREATE</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Labels (separadas por coma)</label>
+          <input id="nc2-labels" placeholder="User,Admin"/>
+        </div>
+        <div class="kv-list" id="nc2-kv">
+          <div class="kv"><input placeholder="propiedad"/><input placeholder="valor"/></div>
+        </div>
+        <div class="row-btns">
+          <button class="btn btn-ghost btn-sm" onclick="addKV('nc2-kv')">+ campo</button>
+          <button class="btn btn-primary" onclick="createNode2()">Crear nodo</button>
+        </div>
+        <div id="nc2-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- READ -->
+  <div id="n-read" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><h2>Leer 1 nodo</h2><span class="badge">MATCH</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label</label>
+            <select id="nr1-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID del nodo</label><input id="nr1-id" placeholder="user_id value"/></div>
+        </div>
+        <button class="btn btn-primary" onclick="readOne()">Buscar</button>
+        <div id="nr1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Leer muchos nodos</h2><span class="badge">MATCH</span></div>
+      <div class="panel-body">
+        <div class="grid3">
+          <div class="field"><label>Label</label>
+            <select id="nrm-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>Limit</label><input id="nrm-limit" type="number" value="20"/></div>
+          <div class="field"><label>Skip</label><input id="nrm-skip" type="number" value="0"/></div>
+        </div>
+        <button class="btn btn-primary" onclick="readMany()">Consultar</button>
+        <div id="nrm-result" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPDATE -->
+  <div id="n-update" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><h2>Actualizar 1 nodo</h2><span class="badge">SET</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label</label>
+            <select id="nu1-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID del nodo</label><input id="nu1-id"/></div>
+        </div>
+        <label>Propiedades a actualizar / agregar</label>
+        <div class="kv-list" id="nu1-kv" style="margin-top:6px">
+          <div class="kv"><input placeholder="propiedad"/><input placeholder="nuevo valor"/></div>
+        </div>
+        <div class="row-btns">
+          <button class="btn btn-ghost btn-sm" onclick="addKV('nu1-kv')">+ campo</button>
+          <button class="btn btn-primary" onclick="updateOne()">Actualizar</button>
+        </div>
+        <div id="nu1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Actualizar múltiples nodos</h2><span class="badge">SET BULK</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Label</label>
+          <select id="num-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Filtro — propiedad</label><input id="num-fk" placeholder="isPublic"/></div>
+          <div class="field"><label>Filtro — valor</label><input id="num-fv" placeholder="true"/></div>
+        </div>
+        <label>Propiedades a actualizar</label>
+        <div class="kv-list" id="num-kv" style="margin-top:6px">
+          <div class="kv"><input placeholder="propiedad"/><input placeholder="valor"/></div>
+        </div>
+        <div class="row-btns">
+          <button class="btn btn-ghost btn-sm" onclick="addKV('num-kv')">+ campo</button>
+          <button class="btn btn-primary" onclick="updateMany()">Actualizar todos</button>
+        </div>
+        <div id="num-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar propiedades — 1 nodo</h2><span class="badge">REMOVE</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label</label>
+            <select id="nrp1-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID</label><input id="nrp1-id"/></div>
+        </div>
+        <div class="field"><label>Propiedades a eliminar (separadas por coma)</label>
+          <input id="nrp1-keys" placeholder="phone,address"/>
+        </div>
+        <button class="btn btn-danger" onclick="removeProps1()">Eliminar propiedades</button>
+        <div id="nrp1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar propiedades — múltiples nodos</h2><span class="badge">REMOVE BULK</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Label</label>
+          <select id="nrpm-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Filtro — prop</label><input id="nrpm-fk"/></div>
+          <div class="field"><label>Filtro — valor</label><input id="nrpm-fv"/></div>
+        </div>
+        <div class="field"><label>Props a eliminar (coma)</label><input id="nrpm-keys" placeholder="temp,draft"/></div>
+        <button class="btn btn-danger" onclick="removePropsMany()">Eliminar</button>
+        <div id="nrpm-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE -->
+  <div id="n-delete" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar 1 nodo</h2><span class="badge">DETACH DELETE</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label</label>
+            <select id="nd1-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID</label><input id="nd1-id"/></div>
+        </div>
+        <button class="btn btn-danger" onclick="deleteOne()">Eliminar nodo</button>
+        <div id="nd1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar múltiples nodos</h2><span class="badge">DETACH DELETE BULK</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Label</label>
+          <select id="ndm-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Filtro — prop</label><input id="ndm-fk" placeholder="isVerified"/></div>
+          <div class="field"><label>Filtro — valor</label><input id="ndm-fv" placeholder="false"/></div>
+        </div>
+        <button class="btn btn-danger" onclick="deleteMany()">Eliminar todos</button>
+        <div id="ndm-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────── RELACIONES ──────────────────────────────── -->
+<div class="page" id="page-relations">
+  <h1>Gestión de <span>Relaciones</span></h1>
+  <div class="subtitle">CREATE · UPDATE · DELETE relaciones</div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="relTab('create',this)">Crear</button>
+    <button class="tab" onclick="relTab('update',this)">Actualizar</button>
+    <button class="tab" onclick="relTab('delete',this)">Eliminar</button>
+  </div>
+
+  <!-- CREATE -->
+  <div id="r-create">
+    <div class="panel">
+      <div class="panel-header"><h2>Crear relación con propiedades</h2><span class="badge">CREATE REL</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label nodo origen</label>
+            <select id="rc-fromlabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID nodo origen</label><input id="rc-fromid"/></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Label nodo destino</label>
+            <select id="rc-tolabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID nodo destino</label><input id="rc-toid"/></div>
+        </div>
+        <div class="field"><label>Tipo de relación</label>
+          <select id="rc-type">
+            <option>FOLLOWS</option><option>POSTS</option><option>LIKES</option>
+            <option>COMMENTS_ON</option><option>COMMENT_ON_POST</option>
+            <option>BELONGS_TO</option><option>INTERESTED_IN</option>
+            <option>MEMBER_OF</option><option>POSTED_IN</option><option>SHARES</option>
+          </select>
+        </div>
+        <label>Propiedades (mínimo 3)</label>
+        <div class="kv-list" id="rc-kv" style="margin-top:6px">
+          <div class="kv"><input placeholder="prop"/><input placeholder="valor"/></div>
+          <div class="kv"><input placeholder="prop"/><input placeholder="valor"/></div>
+          <div class="kv"><input placeholder="prop"/><input placeholder="valor"/></div>
+        </div>
+        <div class="row-btns">
+          <button class="btn btn-ghost btn-sm" onclick="addKV('rc-kv')">+ campo</button>
+          <button class="btn btn-primary" onclick="createRel()">Crear relación</button>
+        </div>
+        <div id="rc-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPDATE -->
+  <div id="r-update" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><h2>Actualizar propiedades — 1 relación</h2><span class="badge">SET</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label origen</label>
+            <select id="ru1-fromlabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID origen</label><input id="ru1-fromid"/></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Label destino</label>
+            <select id="ru1-tolabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+          </div>
+          <div class="field"><label>ID destino</label><input id="ru1-toid"/></div>
+        </div>
+        <div class="field"><label>Tipo</label>
+          <select id="ru1-type">
+            <option>FOLLOWS</option><option>POSTS</option><option>LIKES</option>
+            <option>COMMENTS_ON</option><option>COMMENT_ON_POST</option>
+            <option>BELONGS_TO</option><option>INTERESTED_IN</option>
+            <option>MEMBER_OF</option><option>POSTED_IN</option><option>SHARES</option>
+          </select>
+        </div>
+        <div class="kv-list" id="ru1-kv" style="margin-top:6px">
+          <div class="kv"><input placeholder="prop"/><input placeholder="valor"/></div>
+        </div>
+        <div class="row-btns">
+          <button class="btn btn-ghost btn-sm" onclick="addKV('ru1-kv')">+ campo</button>
+          <button class="btn btn-primary" onclick="updateRel1()">Actualizar</button>
+        </div>
+        <div id="ru1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Actualizar propiedades — múltiples relaciones</h2><span class="badge">SET BULK</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Tipo de relación</label>
+          <select id="rum-type">
+            <option>FOLLOWS</option><option>POSTS</option><option>LIKES</option>
+            <option>COMMENTS_ON</option><option>COMMENT_ON_POST</option>
+            <option>BELONGS_TO</option><option>INTERESTED_IN</option>
+            <option>MEMBER_OF</option><option>POSTED_IN</option><option>SHARES</option>
+          </select>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Filtro — prop</label><input id="rum-fk"/></div>
+          <div class="field"><label>Filtro — valor</label><input id="rum-fv"/></div>
+        </div>
+        <div class="kv-list" id="rum-kv" style="margin-top:6px">
+          <div class="kv"><input placeholder="prop"/><input placeholder="valor"/></div>
+        </div>
+        <div class="row-btns">
+          <button class="btn btn-ghost btn-sm" onclick="addKV('rum-kv')">+ campo</button>
+          <button class="btn btn-primary" onclick="updateRelMany()">Actualizar todos</button>
+        </div>
+        <div id="rum-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar props — 1 relación</h2><span class="badge">REMOVE</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label origen</label><select id="rrp1-fromlabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select></div>
+          <div class="field"><label>ID origen</label><input id="rrp1-fromid"/></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Label destino</label><select id="rrp1-tolabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select></div>
+          <div class="field"><label>ID destino</label><input id="rrp1-toid"/></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Tipo</label><select id="rrp1-type"><option>FOLLOWS</option><option>POSTS</option><option>LIKES</option><option>COMMENTS_ON</option><option>COMMENT_ON_POST</option><option>BELONGS_TO</option><option>INTERESTED_IN</option><option>MEMBER_OF</option><option>POSTED_IN</option><option>SHARES</option></select></div>
+          <div class="field"><label>Props a remover (coma)</label><input id="rrp1-keys"/></div>
+        </div>
+        <button class="btn btn-danger" onclick="removeRelProps1()">Eliminar props</button>
+        <div id="rrp1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar props — múltiples relaciones</h2><span class="badge">REMOVE BULK</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Tipo</label><select id="rrpm-type"><option>FOLLOWS</option><option>POSTS</option><option>LIKES</option><option>COMMENTS_ON</option><option>COMMENT_ON_POST</option><option>BELONGS_TO</option><option>INTERESTED_IN</option><option>MEMBER_OF</option><option>POSTED_IN</option><option>SHARES</option></select></div>
+        <div class="grid2">
+          <div class="field"><label>Filtro — prop</label><input id="rrpm-fk"/></div>
+          <div class="field"><label>Filtro — valor</label><input id="rrpm-fv"/></div>
+        </div>
+        <div class="field"><label>Props a remover (coma)</label><input id="rrpm-keys"/></div>
+        <button class="btn btn-danger" onclick="removeRelPropsMany()">Eliminar</button>
+        <div id="rrpm-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE -->
+  <div id="r-delete" style="display:none">
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar 1 relación</h2><span class="badge">DELETE REL</span></div>
+      <div class="panel-body">
+        <div class="grid2">
+          <div class="field"><label>Label origen</label><select id="rd1-fromlabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select></div>
+          <div class="field"><label>ID origen</label><input id="rd1-fromid"/></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Label destino</label><select id="rd1-tolabel"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select></div>
+          <div class="field"><label>ID destino</label><input id="rd1-toid"/></div>
+        </div>
+        <div class="field"><label>Tipo</label><select id="rd1-type"><option>FOLLOWS</option><option>POSTS</option><option>LIKES</option><option>COMMENTS_ON</option><option>COMMENT_ON_POST</option><option>BELONGS_TO</option><option>INTERESTED_IN</option><option>MEMBER_OF</option><option>POSTED_IN</option><option>SHARES</option></select></div>
+        <button class="btn btn-danger" onclick="deleteRel1()">Eliminar relación</button>
+        <div id="rd1-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Eliminar múltiples relaciones</h2><span class="badge">DELETE BULK</span></div>
+      <div class="panel-body">
+        <div class="field"><label>Tipo</label><select id="rdm-type"><option>FOLLOWS</option><option>POSTS</option><option>LIKES</option><option>COMMENTS_ON</option><option>COMMENT_ON_POST</option><option>BELONGS_TO</option><option>INTERESTED_IN</option><option>MEMBER_OF</option><option>POSTED_IN</option><option>SHARES</option></select></div>
+        <div class="grid2">
+          <div class="field"><label>Filtro — prop</label><input id="rdm-fk"/></div>
+          <div class="field"><label>Filtro — valor</label><input id="rdm-fv"/></div>
+        </div>
+        <button class="btn btn-danger" onclick="deleteRelMany()">Eliminar todas</button>
+        <div id="rdm-result" class="result-box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────── FILTRAR ──────────────────────────────── -->
+<div class="page" id="page-filter">
+  <h1>Filtrar <span>Nodos</span></h1>
+  <div class="subtitle">Consultas con filtros sobre propiedades</div>
+
+  <div class="panel">
+    <div class="panel-header"><h2>Filtrar por propiedades</h2><span class="badge">MATCH WHERE</span></div>
+    <div class="panel-body">
+      <div class="grid3">
+        <div class="field"><label>Label</label>
+          <select id="f-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+        </div>
+        <div class="field"><label>Limit</label><input id="f-limit" type="number" value="25"/></div>
+        <div class="field"><label>Skip</label><input id="f-skip" type="number" value="0"/></div>
+      </div>
+      <label style="margin-bottom:8px;display:block">Filtros (propiedad = valor)</label>
+      <div class="kv-list" id="f-kv">
+        <div class="kv"><input placeholder="propiedad"/><input placeholder="valor"/></div>
+      </div>
+      <div class="row-btns">
+        <button class="btn btn-ghost btn-sm" onclick="addKV('f-kv')">+ filtro</button>
+        <button class="btn btn-primary" onclick="filterNodes()">Buscar</button>
+      </div>
+    </div>
+  </div>
+  <div id="f-result"></div>
+</div>
+
+<!-- ──────────────────────────────── AGGREGATE ──────────────────────────────── -->
+<div class="page" id="page-aggregate">
+  <h1>Agregaciones <span>de Datos</span></h1>
+  <div class="subtitle">COUNT · AVG · SUM · MIN · MAX</div>
+
+  <div class="panel">
+    <div class="panel-header"><h2>Función de agregación</h2><span class="badge">AGGREGATE</span></div>
+    <div class="panel-body">
+      <div class="grid3">
+        <div class="field"><label>Label</label>
+          <select id="ag-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+        </div>
+        <div class="field"><label>Función</label>
+          <select id="ag-fn"><option value="count">count</option><option value="avg">avg</option><option value="sum">sum</option><option value="min">min</option><option value="max">max</option></select>
+        </div>
+        <div class="field"><label>Propiedad numérica</label><input id="ag-prop" placeholder="likes_count"/></div>
+      </div>
+      <button class="btn btn-primary" onclick="aggregate()">Calcular</button>
+      <div id="ag-result" class="result-box" style="margin-top:12px;display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────── CSV ──────────────────────────────── -->
+<div class="page" id="page-csv">
+  <h1>Carga desde <span>CSV</span></h1>
+  <div class="subtitle">Importar nodos masivamente desde archivo CSV</div>
+
+  <div class="panel">
+    <div class="panel-header"><h2>Importar CSV</h2><span class="badge">LOAD CSV</span></div>
+    <div class="panel-body">
+      <div class="field"><label>Label destino</label>
+        <select id="csv-label"><option>User</option><option>Post</option><option>Comment</option><option>Topic</option><option>Group</option></select>
+      </div>
+      <div class="field"><label>Archivo CSV</label>
+        <input type="file" id="csv-file" accept=".csv" style="font-family:var(--mono);font-size:12px;color:var(--text)"/>
+      </div>
+      <p style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:12px">
+        La primera fila debe contener los nombres de las propiedades. La columna ID debe llamarse <strong style="color:var(--accent3)">[label]_id</strong> (ej: user_id).
+      </p>
+      <button class="btn btn-accent3" onclick="importCSV()">Importar</button>
+      <div id="csv-result" class="result-box" style="margin-top:12px;display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────────────────── QUERIES ──────────────────────────────── -->
+<div class="page" id="page-queries">
+  <h1>Consultas <span>Cypher</span></h1>
+  <div class="subtitle">6 consultas predefinidas · 2 por integrante</div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" id="query-cards"></div>
+</div>
+
+<!-- ──────────────────────────────── RAW CYPHER ──────────────────────────────── -->
+<div class="page" id="page-raw">
+  <h1>Raw <span>Cypher</span></h1>
+  <div class="subtitle">Ejecutar cualquier consulta Cypher directamente</div>
+
+  <div class="panel">
+    <div class="panel-header"><h2>Editor Cypher</h2><span class="badge">CUSTOM</span></div>
+    <div class="panel-body">
+      <div class="field">
+        <label>Query</label>
+        <textarea id="raw-query" rows="5" placeholder="MATCH (n:User) RETURN n LIMIT 10"></textarea>
+      </div>
+      <div class="field">
+        <label>Parámetros JSON (opcional)</label>
+        <input id="raw-params" placeholder='{"userId":"u_001"}'/>
+      </div>
+      <button class="btn btn-primary" onclick="runRaw()">Ejecutar</button>
+      <div id="raw-result" class="result-box" style="margin-top:12px;display:none"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+const API = () => document.getElementById('api-url').value || 'http://localhost:3001';
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+function nodeTab(name, el) {
+  ['create','read','update','delete'].forEach(t => {
+    document.getElementById('n-' + t).style.display = t === name ? 'block' : 'none';
+  });
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+function relTab(name, el) {
+  ['create','update','delete'].forEach(t => {
+    document.getElementById('r-' + t).style.display = t === name ? 'block' : 'none';
+  });
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function toast(msg, ok = true) {
+  const el = document.createElement('div');
+  el.className = 'toast-item ' + (ok ? 'ok' : 'err');
+  el.textContent = (ok ? '✓ ' : '✗ ') + msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ─── HTTP ─────────────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const r = await fetch(API() + path, opts);
+  return r.json();
+}
+async function apiForm(path, formData) {
+  const r = await fetch(API() + path, { method: 'POST', body: formData });
+  return r.json();
+}
+
+function show(id, data, isErr = false) {
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+  el.className = 'result-box' + (isErr ? ' error' : ' success');
+  el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+}
+
+// ─── KV HELPER ───────────────────────────────────────────────────────────────
+function addKV(listId) {
+  const list = document.getElementById(listId);
+  const div = document.createElement('div');
+  div.className = 'kv';
+  div.innerHTML = '<input placeholder="propiedad"/><input placeholder="valor"/>';
+  list.appendChild(div);
+}
+function getKV(listId) {
+  const kvs = document.querySelectorAll('#' + listId + ' .kv');
+  const obj = {};
+  kvs.forEach(kv => {
+    const inputs = kv.querySelectorAll('input');
+    const k = inputs[0].value.trim();
+    const v = inputs[1].value.trim();
+    if (k) {
+      if (v === 'true') obj[k] = true;
+      else if (v === 'false') obj[k] = false;
+      else if (!isNaN(v) && v !== '') obj[k] = +v;
+      else obj[k] = v;
+    }
+  });
+  return obj;
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+async function refreshDashboard() {
+  const dot = document.getElementById('conn-dot');
+  const lbl = document.getElementById('conn-label');
+  try {
+    const labels = ['User','Post','Comment','Topic','Group'];
+    const ids = ['s-users','s-posts','s-comments','s-topics','s-groups'];
+    for (let i = 0; i < labels.length; i++) {
+      const d = await api('GET', `/aggregate/${labels[i]}?fn=count`);
+      document.getElementById(ids[i]).textContent = d.result ?? '—';
+    }
+    // total relationships
+    const rRes = await api('POST', '/cypher', { query: 'MATCH ()-[r]->() RETURN count(r) AS c' });
+    document.getElementById('s-rels').textContent = rRes[0]?.c ?? '—';
+    dot.className = 'dot on'; lbl.textContent = 'Conectado a Neo4j';
+    toast('Stats actualizados');
+  } catch(e) {
+    dot.className = 'dot off'; lbl.textContent = 'Sin conexión — ' + e.message;
+    toast('Error de conexión', false);
+  }
+}
+
+// ─── NODES CREATE ────────────────────────────────────────────────────────────
+async function createNode1() {
+  try {
+    const label = document.getElementById('nc1-label').value;
+    const props = getKV('nc1-kv');
+    const d = await api('POST', '/nodes/' + label, props);
+    show('nc1-result', d);
+    toast('Nodo creado');
+  } catch(e) { show('nc1-result', e.message, true); toast(e.message, false); }
+}
+async function createNode2() {
+  try {
+    const labels = document.getElementById('nc2-labels').value.split(',').map(s=>s.trim());
+    const props = getKV('nc2-kv');
+    const d = await api('POST', '/nodes/multi-label', { labels, props });
+    show('nc2-result', d);
+    toast('Nodo multi-label creado');
+  } catch(e) { show('nc2-result', e.message, true); toast(e.message, false); }
+}
+
+// ─── NODES READ ──────────────────────────────────────────────────────────────
+async function readOne() {
+  try {
+    const label = document.getElementById('nr1-label').value;
+    const id = document.getElementById('nr1-id').value;
+    const d = await api('GET', `/nodes/${label}/${id}`);
+    show('nr1-result', d);
+  } catch(e) { show('nr1-result', e.message, true); }
+}
+async function readMany() {
+  try {
+    const label = document.getElementById('nrm-label').value;
+    const limit = document.getElementById('nrm-limit').value;
+    const skip = document.getElementById('nrm-skip').value;
+    const d = await api('GET', `/nodes/${label}?limit=${limit}&skip=${skip}`);
+    const container = document.getElementById('nrm-result');
+    if (!d.length) { container.innerHTML = '<div class="result-box">Sin resultados</div>'; return; }
+    const keys = Object.keys(d[0]).filter(k => k !== 'labels');
+    let html = '<div class="tbl-wrap"><table><thead><tr>' + keys.map(k=>`<th>${k}</th>`).join('') + '</tr></thead><tbody>';
+    d.forEach(row => {
+      html += '<tr>' + keys.map(k => `<td>${JSON.stringify(row[k])}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+  } catch(e) { document.getElementById('nrm-result').innerHTML = `<div class="result-box error">${e.message}</div>`; }
+}
+
+// ─── NODES UPDATE ────────────────────────────────────────────────────────────
+async function updateOne() {
+  try {
+    const label = document.getElementById('nu1-label').value;
+    const id = document.getElementById('nu1-id').value;
+    const props = getKV('nu1-kv');
+    const d = await api('PATCH', `/nodes/${label}/${id}`, props);
+    show('nu1-result', d); toast('Actualizado');
+  } catch(e) { show('nu1-result', e.message, true); }
+}
+async function updateMany() {
+  try {
+    const label = document.getElementById('num-label').value;
+    const fk = document.getElementById('num-fk').value;
+    const fv = document.getElementById('num-fv').value;
+    const props = getKV('num-kv');
+    const d = await api('PATCH', `/nodes/${label}`, { filter: {key:fk,value:fv}, props });
+    show('num-result', d); toast('Nodos actualizados');
+  } catch(e) { show('num-result', e.message, true); }
+}
+async function removeProps1() {
+  try {
+    const label = document.getElementById('nrp1-label').value;
+    const id = document.getElementById('nrp1-id').value;
+    const keys = document.getElementById('nrp1-keys').value.split(',').map(s=>s.trim());
+    const d = await api('DELETE', `/nodes/${label}/${id}/props`, { keys });
+    show('nrp1-result', d); toast('Props eliminadas');
+  } catch(e) { show('nrp1-result', e.message, true); }
+}
+async function removePropsMany() {
+  try {
+    const label = document.getElementById('nrpm-label').value;
+    const fk = document.getElementById('nrpm-fk').value;
+    const fv = document.getElementById('nrpm-fv').value;
+    const keys = document.getElementById('nrpm-keys').value.split(',').map(s=>s.trim());
+    const d = await api('DELETE', `/nodes/${label}/props/bulk`, { filter:{key:fk,value:fv}, keys });
+    show('nrpm-result', d); toast('Props eliminadas en bulk');
+  } catch(e) { show('nrpm-result', e.message, true); }
+}
+
+// ─── NODES DELETE ─────────────────────────────────────────────────────────────
+async function deleteOne() {
+  try {
+    const label = document.getElementById('nd1-label').value;
+    const id = document.getElementById('nd1-id').value;
+    const d = await api('DELETE', `/nodes/${label}/${id}`);
+    show('nd1-result', d); toast('Nodo eliminado');
+  } catch(e) { show('nd1-result', e.message, true); }
+}
+async function deleteMany() {
+  try {
+    const label = document.getElementById('ndm-label').value;
+    const fk = document.getElementById('ndm-fk').value;
+    const fv = document.getElementById('ndm-fv').value;
+    const d = await api('DELETE', `/nodes/${label}`, { filter:{key:fk,value:fv} });
+    show('ndm-result', d); toast('Nodos eliminados');
+  } catch(e) { show('ndm-result', e.message, true); }
+}
+
+// ─── RELATIONS ───────────────────────────────────────────────────────────────
+async function createRel() {
+  try {
+    const d = await api('POST', '/relationships', {
+      fromLabel: document.getElementById('rc-fromlabel').value,
+      fromId: document.getElementById('rc-fromid').value,
+      toLabel: document.getElementById('rc-tolabel').value,
+      toId: document.getElementById('rc-toid').value,
+      type: document.getElementById('rc-type').value,
+      props: getKV('rc-kv')
+    });
+    show('rc-result', d); toast('Relación creada');
+  } catch(e) { show('rc-result', e.message, true); }
+}
+async function updateRel1() {
+  try {
+    const d = await api('PATCH', '/relationships/single', {
+      fromLabel: document.getElementById('ru1-fromlabel').value,
+      fromId: document.getElementById('ru1-fromid').value,
+      toLabel: document.getElementById('ru1-tolabel').value,
+      toId: document.getElementById('ru1-toid').value,
+      type: document.getElementById('ru1-type').value,
+      props: getKV('ru1-kv')
+    });
+    show('ru1-result', d); toast('Relación actualizada');
+  } catch(e) { show('ru1-result', e.message, true); }
+}
+async function updateRelMany() {
+  try {
+    const d = await api('PATCH', '/relationships/bulk', {
+      type: document.getElementById('rum-type').value,
+      filter: {key: document.getElementById('rum-fk').value, value: document.getElementById('rum-fv').value},
+      props: getKV('rum-kv')
+    });
+    show('rum-result', d); toast('Relaciones actualizadas');
+  } catch(e) { show('rum-result', e.message, true); }
+}
+async function removeRelProps1() {
+  try {
+    const d = await api('DELETE', '/relationships/single/props', {
+      fromLabel: document.getElementById('rrp1-fromlabel').value,
+      fromId: document.getElementById('rrp1-fromid').value,
+      toLabel: document.getElementById('rrp1-tolabel').value,
+      toId: document.getElementById('rrp1-toid').value,
+      type: document.getElementById('rrp1-type').value,
+      keys: document.getElementById('rrp1-keys').value.split(',').map(s=>s.trim())
+    });
+    show('rrp1-result', d); toast('Props de relación eliminadas');
+  } catch(e) { show('rrp1-result', e.message, true); }
+}
+async function removeRelPropsMany() {
+  try {
+    const d = await api('DELETE', '/relationships/bulk/props', {
+      type: document.getElementById('rrpm-type').value,
+      filter: {key: document.getElementById('rrpm-fk').value, value: document.getElementById('rrpm-fv').value},
+      keys: document.getElementById('rrpm-keys').value.split(',').map(s=>s.trim())
+    });
+    show('rrpm-result', d); toast('Props eliminadas en bulk');
+  } catch(e) { show('rrpm-result', e.message, true); }
+}
+async function deleteRel1() {
+  try {
+    const d = await api('DELETE', '/relationships/single', {
+      fromLabel: document.getElementById('rd1-fromlabel').value,
+      fromId: document.getElementById('rd1-fromid').value,
+      toLabel: document.getElementById('rd1-tolabel').value,
+      toId: document.getElementById('rd1-toid').value,
+      type: document.getElementById('rd1-type').value
+    });
+    show('rd1-result', d); toast('Relación eliminada');
+  } catch(e) { show('rd1-result', e.message, true); }
+}
+async function deleteRelMany() {
+  try {
+    const d = await api('DELETE', '/relationships/bulk', {
+      type: document.getElementById('rdm-type').value,
+      filter: {key: document.getElementById('rdm-fk').value, value: document.getElementById('rdm-fv').value}
+    });
+    show('rdm-result', d); toast('Relaciones eliminadas');
+  } catch(e) { show('rdm-result', e.message, true); }
+}
+
+// ─── FILTER ──────────────────────────────────────────────────────────────────
+async function filterNodes() {
+  try {
+    const label = document.getElementById('f-label').value;
+    const limit = document.getElementById('f-limit').value;
+    const skip = document.getElementById('f-skip').value;
+    const kvs = document.querySelectorAll('#f-kv .kv');
+    let qs = `limit=${limit}&skip=${skip}`;
+    kvs.forEach(kv => {
+      const ins = kv.querySelectorAll('input');
+      if (ins[0].value.trim()) qs += `&${ins[0].value.trim()}=${ins[1].value.trim()}`;
+    });
+    const d = await api('GET', `/nodes/${label}?${qs}`);
+    const container = document.getElementById('f-result');
+    if (!d.length) { container.innerHTML = '<div class="result-box" style="margin-top:16px">Sin resultados</div>'; return; }
+    const keys = Object.keys(d[0]).filter(k => k !== 'labels');
+    let html = '<div class="tbl-wrap" style="margin-top:16px"><table><thead><tr>' + keys.map(k=>`<th>${k}</th>`).join('') + '</tr></thead><tbody>';
+    d.forEach(row => {
+      html += '<tr>' + keys.map(k => `<td>${JSON.stringify(row[k])}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+  } catch(e) { document.getElementById('f-result').innerHTML = `<div class="result-box error" style="margin-top:16px">${e.message}</div>`; }
+}
+
+// ─── AGGREGATE ───────────────────────────────────────────────────────────────
+async function aggregate() {
+  try {
+    const label = document.getElementById('ag-label').value;
+    const fn = document.getElementById('ag-fn').value;
+    const prop = document.getElementById('ag-prop').value;
+    const d = await api('GET', `/aggregate/${label}?fn=${fn}&prop=${prop}`);
+    show('ag-result', `${fn.toUpperCase()}(${prop || 'n'}) = ${d.result}`);
+  } catch(e) { show('ag-result', e.message, true); }
+}
+
+// ─── CSV ─────────────────────────────────────────────────────────────────────
+async function importCSV() {
+  try {
+    const label = document.getElementById('csv-label').value;
+    const file = document.getElementById('csv-file').files[0];
+    if (!file) { toast('Selecciona un archivo', false); return; }
+    const fd = new FormData();
+    fd.append('file', file);
+    const d = await apiForm(`/import/csv/${label}`, fd);
+    if (d.error) throw new Error(d.error);
+    show('csv-result', `✓ ${d.imported} nodos importados como :${label}`);
+    toast(`${d.imported} nodos importados`);
+  } catch(e) { show('csv-result', e.message, true); toast(e.message, false); }
+}
+
+// ─── PREDEFINED QUERIES ──────────────────────────────────────────────────────
+const QUERY_META = {
+  topLikedPosts:   { title: 'Top 5 posts más likeados', member: 'Marcos', icon: '❤️' },
+  mostFollowed:    { title: 'Usuarios más seguidos',      member: 'Marcos', icon: '👤' },
+  postsPerTopic:   { title: 'Posts por topic',            member: 'Roberto', icon: '📂' },
+  groupMembership: { title: 'Grupos con más miembros',   member: 'Roberto', icon: '👥' },
+  recommendUsers:  { title: 'Recomendación de usuarios', member: 'Extra', icon: '✨' },
+  trendingTopics:  { title: 'Topics en tendencia',        member: 'Extra', icon: '🔥' },
+};
+
+function buildQueryCards() {
+  const container = document.getElementById('query-cards');
+  container.innerHTML = '';
+  for (const [key, meta] of Object.entries(QUERY_META)) {
+    const needsParam = key === 'recommendUsers';
+    container.innerHTML += `
+    <div class="panel">
+      <div class="panel-header">
+        <h2>${meta.icon} ${meta.title}</h2>
+        <span class="badge">${meta.member}</span>
+      </div>
+      <div class="panel-body">
+        ${needsParam ? `<div class="field"><label>user_id</label><input id="param-${key}" placeholder="u_001"/></div>` : ''}
+        <button class="btn btn-primary btn-sm" onclick="runQuery('${key}')">Ejecutar</button>
+        <div id="qr-${key}" style="margin-top:12px"></div>
+      </div>
+    </div>`;
+  }
+}
+
+async function runQuery(name) {
+  try {
+    const body = {};
+    if (name === 'recommendUsers') {
+      body.userId = document.getElementById('param-' + name)?.value;
+    }
+    const d = await api('POST', `/queries/${name}`, body);
+    const container = document.getElementById('qr-' + name);
+    if (!d.length) { container.innerHTML = '<div class="result-box">Sin resultados</div>'; return; }
+    const keys = Object.keys(d[0]);
+    let html = '<div class="tbl-wrap"><table><thead><tr>' + keys.map(k=>`<th>${k}</th>`).join('') + '</tr></thead><tbody>';
+    d.forEach(row => {
+      html += '<tr>' + keys.map(k => `<td>${row[k]}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+  } catch(e) {
+    document.getElementById('qr-' + name).innerHTML = `<div class="result-box error">${e.message}</div>`;
+  }
+}
+
+// ─── RAW CYPHER ──────────────────────────────────────────────────────────────
+async function runRaw() {
+  try {
+    const query = document.getElementById('raw-query').value;
+    const paramsStr = document.getElementById('raw-params').value.trim();
+    const params = paramsStr ? JSON.parse(paramsStr) : {};
+    const d = await api('POST', '/cypher', { query, params });
+    show('raw-result', d);
+  } catch(e) { show('raw-result', e.message, true); }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+buildQueryCards();
+refreshDashboard();
+</script>
+</body>
+</html>
